@@ -16,15 +16,16 @@ const MAX_WRONG_ANSWERS = 300;
 const MAX_STUDY_LOG_DAYS = 90;
 const MAX_ACCESS_TIMES_PER_DAY = 30;
 
-export type StudyMode = 'language' | 'math' | 'speed';
+export type StudyMode = 'language' | 'math' | 'speed' | 'audio';
 export type WrongAnswerType = 'word' | 'math';
 
-export const STUDY_MODES: StudyMode[] = ['language', 'math', 'speed'];
+export const STUDY_MODES: StudyMode[] = ['language', 'math', 'speed', 'audio'];
 
 export const STUDY_MODE_LABELS: Record<StudyMode, string> = {
   language: '🦖 언어 배틀',
   math: '☄️ 산수 요격',
   speed: '⚡ 번개 퀴즈',
+  audio: '📻 음성 학습',
 };
 
 export interface WrongAnswerRecord {
@@ -109,6 +110,7 @@ export const createEmptyModeStats = (): Record<StudyMode, StudyModeStat> => ({
   language: { solved: 0, correct: 0, wrong: 0 },
   math: { solved: 0, correct: 0, wrong: 0 },
   speed: { solved: 0, correct: 0, wrong: 0 },
+  audio: { solved: 0, correct: 0, wrong: 0 },
 });
 
 export const createEmptyParentMonitor = (): ParentMonitorData => ({

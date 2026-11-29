@@ -595,7 +595,7 @@ export const GodzillaStage: React.FC<GodzillaStageProps> = ({
 
   return (
     <div
-      className={`w-full flex-none px-1 sm:px-2 md:px-3 my-0.5 sm:my-1 h-[175px] xs:h-[185px] sm:h-[210px] md:h-[220px] landscape-short:h-full landscape-short:my-0 ${
+      className={`w-full flex-none px-0.5 sm:px-1 md:px-2 my-0.5 h-[180px] sm:h-[195px] md:h-[210px] max-h-[220px] ${
         isScreenShaking || localScreenShake ? 'animate-screen-shake' : ''
       }`}
     >
@@ -832,7 +832,7 @@ export const GodzillaStage: React.FC<GodzillaStageProps> = ({
 
         {/* 2. 대전 격투 아레나 (유연한 flex 3단 구조: 고질라 - 빔 공간 - 킹 기도라 - 확장된 수직 영역) */}
         <div
-          className="relative w-full flex-1 min-h-0 flex items-end justify-between overflow-hidden pt-0.5"
+          className="relative w-full flex-1 min-h-0 flex items-end justify-between overflow-visible pt-8 sm:pt-10"
           style={{
             position: 'relative',
             width: '100%',
@@ -859,9 +859,10 @@ export const GodzillaStage: React.FC<GodzillaStageProps> = ({
 
           {/* 좌측: 5단계 진화 고질라 (상대 축 100% 일치 + 아토믹 파츠 통합 장착 연출) */}
           <div
-            className="relative h-full flex-shrink-0 flex items-end"
+            className="relative h-full max-h-full max-w-[42%] flex-shrink-0 flex items-end justify-start overflow-visible"
             style={{
               height: '100%',
+              maxHeight: '100%',
               position: 'relative',
               zIndex: 10,
               filter: isShootingBeam
@@ -1589,8 +1590,8 @@ export const GodzillaStage: React.FC<GodzillaStageProps> = ({
 
 {/* 우측: 보스 괴수 (일반: 킹 기도라, 레이드: 5대 랜덤 보스) */}
           <div
-            className="relative h-full flex-shrink-0 flex items-end"
-            style={{ height: '100%', position: 'relative', zIndex: 10 }}
+            className="relative h-full max-h-full max-w-[42%] flex-shrink-0 flex items-end justify-end overflow-visible"
+            style={{ height: '100%', maxHeight: '100%', position: 'relative', zIndex: 10 }}
           >
             {isReviewMode || normalRaidBoss ? (
               <RaidBossRenderer

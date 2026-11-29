@@ -1,5 +1,44 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { GodzillaStageTier } from '../types';
+
+export const STORAGE_KEY_GODZILLA_SICK = 'godzilla_sick_mode_v1';
+const SICK_MODE_EVENT = 'godzilla-sick-mode-change';
+
+export const getStoredSickMode = (): boolean => {
+  if (typeof window === 'undefined') return true;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_GODZILLA_SICK);
+    // 기본값 true: 아이가 독감으로 쉬는 동안 고질라도 함께 아픈 모습으로 동행
+    return saved !== null ? saved === 'true' : true;
+  } catch {
+    return true;
+  }
+};
+
+export const setStoredSickMode = (next: boolean): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(STORAGE_KEY_GODZILLA_SICK, String(next));
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(new CustomEvent<boolean>(SICK_MODE_EVENT, { detail: next }));
+};
+
+export const useSickGodzillaMode = (): [boolean, (next: boolean) => void] => {
+  const [isSick, setIsSick] = useState<boolean>(() => getStoredSickMode());
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      setIsSick(typeof custom.detail === 'boolean' ? custom.detail : getStoredSickMode());
+    };
+    window.addEventListener(SICK_MODE_EVENT, handler);
+    return () => window.removeEventListener(SICK_MODE_EVENT, handler);
+  }, []);
+
+  return [isSick, setStoredSickMode];
+};
 
 /**
  * 고질라 SVG 아트 (viewBox 320 x 220, 오른쪽을 향함)
@@ -16,6 +55,7 @@ interface GodzillaArtProps {
   label: string;
   attackPhase?: 'idle' | 'charge' | 'fire' | 'impact';
   isHit?: boolean;
+  isSick?: boolean;
 }
 
 type Pt = [number, number];
@@ -281,9 +321,14 @@ const Head: React.FC<{
   isDefeated: boolean;
   isChibi: boolean;
   tier: GodzillaStageTier;
-}> = ({ geo, pal, uid, isShooting, isDefeated, isChibi, tier }) => {
+  isSick: boolean;
+}> = ({ geo, pal, uid, isShooting, isDefeated, isChibi, tier, isSick }) => {
   const { x, y, s } = geo.head;
-  const jaw = isShooting ? geo.head.jawShoot : geo.head.jawIdle;
+  const jaw: [number, number] = isShooting
+    ? geo.head.jawShoot
+    : isSick
+    ? [3, 5.5]
+    : geo.head.jawIdle;
   const ts = geo.toothScale;
   const upperTeeth: Pt[] = [
     [17, 8],
@@ -306,6 +351,26 @@ const Head: React.FC<{
       <path d="M-2,3 L48,3 L52,22 L0,20 Z" fill="#450a0a" />
       <path d="M2,12 Q20,22 44,12 L44,20 Q20,28 2,20 Z" fill="#be123c" opacity={0.9} />
 
+      {/* 🌡️ 아픈 고질라: 입에 물고 있는 체온계 (열선 발사 중이 아닐 때) */}
+      {isSick && !isShooting && (
+        <g transform="translate(33 5.5) rotate(15)">
+          {/* 입안 은색 센서 팁 */}
+          <rect x="-5" y="-2" width="6" height="4" rx="1.8" fill="#cbd5e1" stroke="#334155" strokeWidth="0.6" />
+          {/* 체온계 하얀 몸통 */}
+          <rect x="0" y="-2.8" width="29" height="5.6" rx="2.6" fill="#f8fafc" stroke="#0f172a" strokeWidth="0.9" />
+          {/* 빨간 수은 열선 */}
+          <line x1="2" y1="0" x2="23" y2="0" stroke="#ef4444" strokeWidth="2.1" strokeLinecap="round" />
+          {/* 눈금 */}
+          {[6, 10, 14, 18, 22].map((tx) => (
+            <line key={tx} x1={tx} y1="-2.4" x2={tx} y2="-0.8" stroke="#475569" strokeWidth="0.6" />
+          ))}
+          {/* 끝부분 고열 반짝임 */}
+          <circle cx="25.5" cy="0" r="1.7" fill="#ef4444">
+            <animate attributeName="opacity" values="1;0.35;1" dur="1.1s" repeatCount="indefinite" />
+          </circle>
+        </g>
+      )}
+
       {/* 아래턱 (쩍 벌린 입: 힌지 -4,6) */}
       <g transform={`rotate(${jaw[0]} -4 6)`}>
         {!isDefeated && (
@@ -313,7 +378,7 @@ const Head: React.FC<{
             attributeName="transform"
             type="rotate"
             values={`${jaw[0]} -4 6;${jaw[1]} -4 6;${jaw[0]} -4 6`}
-            dur={isShooting ? '0.28s' : '3.2s'}
+            dur={isShooting ? '0.28s' : isSick ? '3.8s' : '3.2s'}
             repeatCount="indefinite"
           />
         )}
@@ -367,29 +432,223 @@ const Head: React.FC<{
         />
       ))}
 
-      {/* 험악한 눈썹 능선 */}
-      <path
-        d="M-2,-33 C12,-38 30,-32 40,-20 L37,-15 C28,-22 14,-26 2,-24 Z"
-        fill={pal.bodyBot}
-        stroke={pal.outline}
-        strokeWidth="0.8"
-      />
+      {/* 🔴 아픈 고질라: 발그레한 고열 홍조 볼터치 */}
+      {isSick && (
+        <g style={{ pointerEvents: 'none' }}>
+          <ellipse cx="26" cy="-4.5" rx="11.5" ry="6.2" fill={`url(#${uid}-blush)`}>
+            <animate attributeName="opacity" values="0.72;0.98;0.72" dur="2.2s" repeatCount="indefinite" />
+          </ellipse>
+          <line x1="20" y1="-3" x2="22.5" y2="-6.5" stroke="#fda4af" strokeWidth="1" strokeLinecap="round" opacity={0.85} />
+          <line x1="24.5" y1="-2.5" x2="27" y2="-6" stroke="#fda4af" strokeWidth="1" strokeLinecap="round" opacity={0.85} />
+          <line x1="29" y1="-3" x2="31.5" y2="-6.5" stroke="#fda4af" strokeWidth="1" strokeLinecap="round" opacity={0.85} />
+        </g>
+      )}
 
-      {/* 눈: 당차고 날카로운 눈매 */}
-      <g transform={`translate(21 -15) scale(${geo.eyeScale}) translate(-21 15)`}>
-        {tier !== 'chibi' && <circle cx="22" cy="-15" r="9" fill={pal.eye} opacity={0.28} />}
-        <path
-          d="M9,-22 L33,-14 C29,-8 16,-8 11,-14 Z"
-          fill={pal.eye}
-          stroke={pal.outline}
-          strokeWidth="0.9"
-        />
-        {hasPupil && <ellipse cx="22.5" cy="-14" rx={isChibi ? 2.2 : 1.5} ry="4.2" fill={pal.eyeCore} />}
-        {!hasPupil && <ellipse cx="22.5" cy="-14" rx="5" ry="2.4" fill={pal.eyeCore} opacity={0.5} />}
-        <circle cx="19" cy="-16" r="1.5" fill="#ffffff" />
-        {/* 윗눈꺼풀 그림자: 졸린 눈 → 매서운 눈 */}
-        <path d="M8,-23 L34,-14.5 L33,-12.5 L10,-19 Z" fill={pal.outline} />
-      </g>
+      {isSick && !isShooting ? (
+        <>
+          {/* 🥺 아픈 고질라: 축 처진 팔자 눈썹 + 반쯤 감긴 촉촉한 눈매 + 눈물방울 */}
+          <path
+            d="M5,-16.5 Q18,-20 32,-26.5"
+            fill="none"
+            stroke={pal.outline}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <g transform={`translate(21 -15) scale(${geo.eyeScale}) translate(-21 15)`}>
+            <path
+              d="M9,-14 Q21,-20.5 32,-16 C29,-9.2 15,-8.8 9,-14 Z"
+              fill={pal.eye}
+              stroke={pal.outline}
+              strokeWidth="0.9"
+            />
+            {hasPupil && (
+              <ellipse cx="21.5" cy="-13.2" rx={isChibi ? 2.5 : 2} ry="3.4" fill={pal.eyeCore} />
+            )}
+            {/* 그렁그렁한 눈망울 하이라이트 */}
+            <circle cx="19" cy="-15" r="1.6" fill="#ffffff" />
+            <circle cx="23.5" cy="-12" r="0.9" fill="#ffffff" opacity={0.9} />
+            {/* 반쯤 내려온 무거운 윗눈꺼풀 */}
+            <path
+              d="M8.5,-14.5 Q20,-21.5 32.5,-16.5 L32,-19.5 Q20,-24 8.5,-17 Z"
+              fill={pal.bodyMid}
+              stroke={pal.outline}
+              strokeWidth="0.7"
+            />
+            {/* 눈가에 맺힌 눈물방울 */}
+            <path
+              d="M10.5,-12.5 C8,-9.2 8.4,-5.8 10.8,-5.8 C13.2,-5.8 13.4,-9.2 10.5,-12.5 Z"
+              fill="#38bdf8"
+              stroke="#0284c7"
+              strokeWidth="0.55"
+            >
+              <animate
+                attributeName="transform"
+                type="translate"
+                values="0,0; 0,1.4; 0,0"
+                dur="1.8s"
+                repeatCount="indefinite"
+              />
+            </path>
+            <circle cx="10" cy="-8" r="0.7" fill="#ffffff" />
+          </g>
+        </>
+      ) : (
+        <>
+          {/* 기본: 험악한 눈썹 능선 */}
+          <path
+            d="M-2,-33 C12,-38 30,-32 40,-20 L37,-15 C28,-22 14,-26 2,-24 Z"
+            fill={pal.bodyBot}
+            stroke={pal.outline}
+            strokeWidth="0.8"
+          />
+
+          {/* 기본: 당차고 날카로운 눈매 */}
+          <g transform={`translate(21 -15) scale(${geo.eyeScale}) translate(-21 15)`}>
+            {tier !== 'chibi' && <circle cx="22" cy="-15" r="9" fill={pal.eye} opacity={0.28} />}
+            <path
+              d="M9,-22 L33,-14 C29,-8 16,-8 11,-14 Z"
+              fill={pal.eye}
+              stroke={pal.outline}
+              strokeWidth="0.9"
+            />
+            {hasPupil && <ellipse cx="22.5" cy="-14" rx={isChibi ? 2.2 : 1.5} ry="4.2" fill={pal.eyeCore} />}
+            {!hasPupil && <ellipse cx="22.5" cy="-14" rx="5" ry="2.4" fill={pal.eyeCore} opacity={0.5} />}
+            <circle cx="19" cy="-16" r="1.5" fill="#ffffff" />
+            <path d="M8,-23 L34,-14.5 L33,-12.5 L10,-19 Z" fill={pal.outline} />
+          </g>
+        </>
+      )}
+
+      {/* 🩹 아픈 고질라: 이마 해열 쿨링 패치 + 🧊 머리 위 얼음주머니 + 🫧 콧물 방울 + 💦 식은땀 */}
+      {isSick && (
+        <g style={{ pointerEvents: 'none' }}>
+          {/* 이마 해열 쿨링 시트 */}
+          <g transform="translate(27 -28.5) rotate(24)">
+            <rect
+              x="-9.5"
+              y="-3.2"
+              width="19"
+              height="6.4"
+              rx="2"
+              fill="#ecfeff"
+              stroke="#0284c7"
+              strokeWidth="0.85"
+            />
+            <path
+              d="M-6.5,0 Q-3,-1.8 0,0 T6.5,0"
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </g>
+
+          {/* 머리 위 얼음주머니 */}
+          <g transform="translate(2 -38.5) rotate(-7)">
+            {/* 주머니 위쪽 주름 캡 */}
+            <path
+              d="M-5.5,-21.5 L-1.5,-15.5 L4.5,-15.5 L8.5,-21.5 Q1.5,-24.5 -5.5,-21.5 Z"
+              fill="#f1f5f9"
+              stroke="#0f172a"
+              strokeWidth="0.85"
+              strokeLinejoin="round"
+            />
+            {/* 빨간 묶음 링 */}
+            <rect
+              x="-3"
+              y="-16.5"
+              width="9"
+              height="2.8"
+              rx="1.3"
+              fill="#f43f5e"
+              stroke="#0f172a"
+              strokeWidth="0.7"
+            />
+            {/* 하늘색 얼음주머니 본체 */}
+            <path
+              d="M-15,1 C-19,-8.5 -9,-14.5 1.5,-14.5 C12.5,-14.5 20.5,-7.5 16.5,2 C8.5,4.8 -6.5,4.5 -15,1 Z"
+              fill={`url(#${uid}-icebag)`}
+              stroke="#0f172a"
+              strokeWidth="1"
+              strokeLinejoin="round"
+            />
+            {/* 눈꽃/얼음 하이라이트 */}
+            <path
+              d="M-9,-9 Q-2,-12 7,-9"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              opacity={0.75}
+            />
+            <text
+              x="1"
+              y="-3.5"
+              textAnchor="middle"
+              fontSize="7.5"
+              fontWeight="900"
+              fill="#0369a1"
+            >
+              ❄
+            </text>
+          </g>
+
+          {/* 식은땀 방울 2개 */}
+          <g>
+            <path
+              d="M-21,-24 C-23.2,-20.5 -22.8,-17.5 -20.5,-17.5 C-18.2,-17.5 -17.8,-20.5 -21,-24 Z"
+              fill="#7dd3fc"
+              stroke="#0369a1"
+              strokeWidth="0.6"
+            >
+              <animate
+                attributeName="transform"
+                type="translate"
+                values="0,0; 0,3.5; 0,0"
+                dur="2.1s"
+                repeatCount="indefinite"
+              />
+            </path>
+            <path
+              d="M-28,-13 C-29.8,-10.2 -29.5,-7.8 -27.6,-7.8 C-25.8,-7.8 -25.5,-10.2 -28,-13 Z"
+              fill="#bae6fd"
+              stroke="#0284c7"
+              strokeWidth="0.55"
+            >
+              <animate
+                attributeName="transform"
+                type="translate"
+                values="0,0; 0,2.8; 0,0"
+                dur="2.6s"
+                begin="0.6s"
+                repeatCount="indefinite"
+              />
+            </path>
+          </g>
+
+          {/* 숨 쉴 때마다 커졌다 작아지는 귀여운 콧물 방울 */}
+          {!isShooting && (
+            <g>
+              <circle
+                cx="52.5"
+                cy="-11.5"
+                r="5.2"
+                fill="rgba(186, 230, 253, 0.55)"
+                stroke="#7dd3fc"
+                strokeWidth="0.95"
+              >
+                <animate
+                  attributeName="r"
+                  values="3.6;6.8;3.6"
+                  dur="2.6s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+              <circle cx="50.8" cy="-13.2" r="1.3" fill="#ffffff" opacity={0.9} />
+            </g>
+          )}
+        </g>
+      )}
 
       {/* 균열 (머리) */}
       {pal.crack && (
@@ -407,7 +666,10 @@ export const GodzillaArt: React.FC<GodzillaArtProps> = ({
   isDefeated,
   label,
   attackPhase,
+  isSick,
 }) => {
+  const [sickModeFromStore] = useSickGodzillaMode();
+  const effectiveSick = isSick ?? sickModeFromStore;
   const pal = PALETTES[tier];
   const isChibi = tier === 'chibi';
   const isBurning = tier === 'burning';
@@ -497,20 +759,16 @@ export const GodzillaArt: React.FC<GodzillaArtProps> = ({
 
   return (
     <svg
-      viewBox="0 0 320 220"
-      width="100%"
-      height="100%"
-      preserveAspectRatio="xMidYMax meet"
-      overflow="visible"
+      viewBox="0 -24 320 244"
+      preserveAspectRatio="xMidYMid meet"
       style={
         {
           display: 'block',
-          overflow: 'visible',
           '--gz-a': pal.glowA,
           '--gz-b': pal.glowB,
         } as React.CSSProperties
       }
-      className={`${alive ? 'godz-art' : 'godz-defeated'}`}
+      className={`h-full max-h-full w-auto max-w-full object-contain block overflow-visible ${alive ? 'godz-art' : 'godz-defeated'}`}
       role="img"
       aria-label={label}
     >
@@ -545,6 +803,16 @@ export const GodzillaArt: React.FC<GodzillaArtProps> = ({
         <radialGradient id={`${uid}-lava`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#ff6a00" stopOpacity="0.55" />
           <stop offset="100%" stopColor="#ff2200" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${uid}-icebag`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#e0f2fe" />
+          <stop offset="55%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#0284c7" />
+        </linearGradient>
+        <radialGradient id={`${uid}-blush`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fb7185" stopOpacity="0.82" />
+          <stop offset="60%" stopColor="#ef4444" stopOpacity="0.4" />
+          <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
         </radialGradient>
         {/* 가죽/비늘 질감 */}
         <pattern id={`${uid}-scales`} width="9" height="7" patternUnits="userSpaceOnUse">
@@ -695,12 +963,52 @@ export const GodzillaArt: React.FC<GodzillaArtProps> = ({
           className={alive ? 'godz-head' : ''}
           style={{ transformOrigin: `${geo.head.x}px ${geo.head.y}px` }}
         >
-          <Head geo={geo} pal={pal} uid={uid} isShooting={isShooting} isDefeated={isDefeated} isChibi={isChibi} tier={tier} />
+          <Head
+            geo={geo}
+            pal={pal}
+            uid={uid}
+            isShooting={isShooting}
+            isDefeated={isDefeated}
+            isChibi={isChibi}
+            tier={tier}
+            isSick={effectiveSick}
+          />
         </g>
       </g>
 
-      {/* 입가 방사열선 에너지: 모이는 입자 + 광원 + 지직 아크 */}
-      {alive && (
+      {/* 🤒 아픈 고질라: 머리 옆 열기/콜록 아지랑이 (비공격 대기 중) */}
+      {alive && effectiveSick && !isShooting && !isCharging && (
+        <g style={{ pointerEvents: 'none' }}>
+          <text
+            x={isChibi ? 186 : 192}
+            y={isChibi ? 66 : 62}
+            fontSize="11"
+            fontWeight="900"
+            fill="#fda4af"
+            stroke="#0f172a"
+            strokeWidth="2.5"
+            paintOrder="stroke"
+          >
+            콜록..🤒
+            <animate
+              attributeName="opacity"
+              values="0.35;1;0.35"
+              dur="2.8s"
+              repeatCount="indefinite"
+            />
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,2; 0,-4; 0,2"
+              dur="2.8s"
+              repeatCount="indefinite"
+            />
+          </text>
+        </g>
+      )}
+
+      {/* 입가 방사열선 에너지: 아픈 모드 대기 중에는 체온계/콧물이 잘 보이도록 발사/차징 시에만 노출 */}
+      {alive && (!effectiveSick || isShooting || isCharging) && (
         <g transform={`translate(${mx} ${my})`} style={{ pointerEvents: 'none' }}>
           {isCharging && (
             <g className="godz-charge-spark-core">

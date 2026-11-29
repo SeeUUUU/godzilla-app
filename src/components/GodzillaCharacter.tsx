@@ -102,12 +102,13 @@ export const GodzillaCharacter: React.FC<GodzillaCharacterProps> = ({
 
   return (
     <div
-      className={`relative flex items-end justify-center select-none ${className}`}
+      className={`relative h-full max-h-full max-w-full w-auto flex items-end justify-center select-none overflow-visible ${className}`}
       style={{
         height: '100%',
         maxHeight: '100%',
+        maxWidth: '100%',
         width: 'auto',
-        aspectRatio: '320 / 220',
+        aspectRatio: '320 / 244',
         position: 'relative',
         display: 'flex',
         alignItems: 'flex-end',
@@ -163,12 +164,10 @@ export const GodzillaCharacter: React.FC<GodzillaCharacterProps> = ({
         }}
       />
 
-      {/* 고질라 5단계 진화 SVG (viewBox 320x220 = 기존 PNG 비율 동일 → 열선/HP 레이아웃 유지) */}
+      {/* 고질라 5단계 진화 SVG (viewBox 320x244 = 컨테이너 내 전신 비율 고정) */}
       <div
-        className="pointer-events-none"
+        className="h-full max-h-full max-w-full w-auto flex items-center justify-center pointer-events-none overflow-visible"
         style={{
-          position: 'absolute',
-          inset: 0,
           filter: imgFilter,
           transition: 'filter 0.25s ease',
         }}

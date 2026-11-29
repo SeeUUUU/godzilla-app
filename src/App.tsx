@@ -38,6 +38,9 @@ const SchoolMission = lazy(() => import('./components/SchoolMission').then((m) =
 const GeometryWordLabModal = lazy(() =>
   import('./components/GeometryWordLabModal').then((m) => ({ default: m.GeometryWordLabModal }))
 );
+const AudioRadioModal = lazy(() =>
+  import('./components/AudioRadioModal').then((m) => ({ default: m.AudioRadioModal }))
+);
 import {
   getStoredUnlockedMonsters,
   setStoredUnlockedMonsters,
@@ -68,9 +71,7 @@ import {
   signOutUser,
   isEmailAllowed,
   getAllowedEmails,
-  subscribePlayerParentMessages,
   auth,
-  type ParentDailyMission,
   type PlayerFirestoreData,
 } from './firebase';
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -95,6 +96,7 @@ import {
   PARENT_ADMIN_EMAIL,
   applyRemoteParentMonitor,
   recordAppAccess,
+  recordStudyAttempt,
   resetAppAccessSession,
 } from './data/parentMonitor';
 import {
@@ -120,7 +122,6 @@ const STORAGE_KEY_DUAL_QUEST = 'godzilla_daily_dual_quest_v1';
 const STORAGE_KEY_DUAL_BONUS_DATE = 'godzilla_dual_bonus_claimed_date';
 const STORAGE_KEY_MATH_STAGE = 'godzilla_math_stage_index';
 const STORAGE_KEY_WORDS_VERSION = 'godzilla_language_words_version';
-const STORAGE_KEY_DISMISSED_CHEER_AT = 'godzilla_dismissed_cheer_at_v1';
 const STORAGE_VERSION = 'v1.2';
 
 // 에빙하우스 망각곡선 기반 단계별 다음 복습 시각 산출 (0단계: +4시간, 1단계: +1일, 2단계: +3일)
@@ -853,22 +854,6 @@ export function App() {
   const [equippedAtomicGear, setEquippedAtomicGear] = useState<EquippedAtomicGear>(() =>
     getEquippedGear()
   );
-  const [remoteParentCheer, setRemoteParentCheer] = useState<string>(() => {
-    try {
-      return localStorage.getItem('godzilla_parent_cheer_message') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [parentCheerUpdatedAt, setParentCheerUpdatedAt] = useState<number>(0);
-  const [dismissedCheerAt, setDismissedCheerAt] = useState<number>(() => {
-    try {
-      return Number(localStorage.getItem(STORAGE_KEY_DISMISSED_CHEER_AT)) || 0;
-    } catch {
-      return 0;
-    }
-  });
-  const [parentDailyMission, setParentDailyMission] = useState<ParentDailyMission | null>(null);
 
   // ─────────────────────────────────────────────
   // 5-5. Firebase Firestore 연동 & 로그인 사용자별 격리 동기화
@@ -1209,19 +1194,6 @@ export function App() {
         localStorage.setItem(villageKey, JSON.stringify(mergedGarden));
       } catch {}
     }
-    // 18. 부모님 원격 응원 메시지 & 오늘의 미션 동기화
-    if (typeof remoteData.parentCheerMessage === 'string') {
-      setRemoteParentCheer(remoteData.parentCheerMessage);
-      try {
-        localStorage.setItem('godzilla_parent_cheer_message', remoteData.parentCheerMessage);
-      } catch {}
-    }
-    if (typeof remoteData.parentCheerUpdatedAt === 'number') {
-      setParentCheerUpdatedAt(remoteData.parentCheerUpdatedAt);
-    }
-    if (remoteData.parentDailyMission !== undefined) {
-      setParentDailyMission(remoteData.parentDailyMission ?? null);
-    }
   }, [refreshCouponCount, setCumulativeAttendanceDays, setRecords, setStampCount]);
 
   // 일일 활성 학습 시간(Study Seconds) 15초 주기 측정 및 클라우드 동기화
@@ -1343,28 +1315,6 @@ export function App() {
     mathStageIndex,
   ]);
 
-  // 부모님 원격 응원 메시지 & 일일 미션 실시간 수신
-  useEffect(() => {
-    if (!authUser) return;
-    const unsub = subscribePlayerParentMessages((payload) => {
-      if (typeof payload.parentCheerMessage === 'string') {
-        setRemoteParentCheer(payload.parentCheerMessage);
-        try {
-          localStorage.setItem('godzilla_parent_cheer_message', payload.parentCheerMessage);
-        } catch {}
-      }
-      if (typeof payload.parentCheerUpdatedAt === 'number') {
-        setParentCheerUpdatedAt(payload.parentCheerUpdatedAt);
-      }
-      if (payload.parentDailyMission !== undefined) {
-        setParentDailyMission(payload.parentDailyMission ?? null);
-      }
-    });
-    return () => {
-      unsub?.();
-    };
-  }, [authUser]);
-
   // 음성 공격 모드 ON/OFF 토글
   const handleToggleVoiceAttack = useCallback(() => {
     setIsVoiceAttackEnabled((prev) => {
@@ -1461,6 +1411,11 @@ export function App() {
   const [isParentModalOpen, setIsParentModalOpen] = useState(false);
   const [isParentAdminOpen, setIsParentAdminOpen] = useState(false);
   const [isGeometryLabOpen, setIsGeometryLabOpen] = useState(false);
+  const [isAudioRadioOpen, setIsAudioRadioOpen] = useState(false);
+  const isAudioRadioOpenRef = useRef(false);
+  useEffect(() => {
+    isAudioRadioOpenRef.current = isAudioRadioOpen;
+  }, [isAudioRadioOpen]);
   // 학부모 전용 관리자 페이지는 지정된 학부모 이메일로 로그인했을 때만 노출
   const isParentAdminUser =
     (authUser?.email ?? '').trim().toLowerCase() === PARENT_ADMIN_EMAIL;
@@ -2489,13 +2444,15 @@ export function App() {
           });
         }
 
-        playVictoryFanfare();
-        confetti({
-          particleCount: 160,
-          spread: 120,
-          origin: { y: 0.4 },
-          colors: ['#38bdf8', '#f59e0b', '#10b981', '#ef4444', '#a855f7'],
-        });
+        if (!isAudioRadioOpenRef.current) {
+          playVictoryFanfare();
+          confetti({
+            particleCount: 160,
+            spread: 120,
+            origin: { y: 0.4 },
+            colors: ['#38bdf8', '#f59e0b', '#10b981', '#ef4444', '#a855f7'],
+          });
+        }
 
         if (attendanceResult.shouldRewardChest) {
           triggerPartnerNotice(
@@ -2511,13 +2468,15 @@ export function App() {
           );
         }
 
-        if (attendanceModalTimerRef.current !== null) {
-          window.clearTimeout(attendanceModalTimerRef.current);
+        if (!isAudioRadioOpenRef.current) {
+          if (attendanceModalTimerRef.current !== null) {
+            window.clearTimeout(attendanceModalTimerRef.current);
+          }
+          attendanceModalTimerRef.current = window.setTimeout(() => {
+            attendanceModalTimerRef.current = null;
+            setIsAttendanceModalOpen(true);
+          }, 800);
         }
-        attendanceModalTimerRef.current = window.setTimeout(() => {
-          attendanceModalTimerRef.current = null;
-          setIsAttendanceModalOpen(true);
-        }, 800);
       }
     }
 
@@ -2543,13 +2502,15 @@ export function App() {
         });
         addBonusExp(50);
 
-        playVictoryFanfare();
-        confetti({
-          particleCount: 140,
-          spread: 110,
-          origin: { y: 0.45 },
-          colors: ['#fbbf24', '#f59e0b', '#38bdf8', '#10b981'],
-        });
+        if (!isAudioRadioOpenRef.current) {
+          playVictoryFanfare();
+          confetti({
+            particleCount: 140,
+            spread: 110,
+            origin: { y: 0.45 },
+            colors: ['#fbbf24', '#f59e0b', '#38bdf8', '#10b981'],
+          });
+        }
         triggerPartnerNotice(
           '🏆 일일 듀얼 퀘스트(언어+산수) 2/2 완전 정복! 보너스 🥚 알 +1개 & ⚡ EXP +50 추가 획득!',
           '👑'
@@ -2813,11 +2774,12 @@ export function App() {
 
   return (
     <div
-      className="h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col select-none bg-slate-900 text-white font-sans"
+      className="h-[100dvh] max-h-[100dvh] w-full max-w-[100vw] overflow-hidden flex flex-col select-none bg-slate-900 text-white font-sans"
       style={{
         height: '100dvh',
         maxHeight: '100dvh',
         width: '100%',
+        maxWidth: '100vw',
         overflow: 'hidden',
         backgroundColor: '#0f172a',
         color: '#ffffff',
@@ -2881,6 +2843,7 @@ export function App() {
         onOpenSpeedQuiz={() => setIsSpeedQuizOpen(true)}
         onOpenSchoolMission={() => setIsSchoolMissionOpen(true)}
         onOpenGeometryLab={() => setIsGeometryLabOpen(true)}
+        onOpenAudioRadio={() => setIsAudioRadioOpen(true)}
         userEmail={authUser?.email}
         onSignOut={() => signOutUser()}
         isParentAdmin={isParentAdminUser}
@@ -2888,71 +2851,9 @@ export function App() {
         equippedAtomicGear={equippedAtomicGear}
       />
 
-      {/* 1-2. 부모님 원격 응원 메시지 & 오늘의 미션 배너 */}
-      {(() => {
-        const hasNewCheer = Boolean(remoteParentCheer.trim()) && parentCheerUpdatedAt > dismissedCheerAt;
-        const todayStr = getTodayDateStr();
-        const hasActiveMission =
-          Boolean(parentDailyMission?.text?.trim()) && parentDailyMission?.completedDate !== todayStr;
-        if (!hasNewCheer && !hasActiveMission) return null;
-        return (
-          <div className="w-full max-w-5xl lg:max-w-6xl mx-auto px-2 sm:px-4 pt-1 flex-none flex flex-wrap items-center justify-center gap-2 z-30">
-            {hasNewCheer && (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-950/90 border border-rose-400/70 text-rose-100 text-xs font-bold shadow-md animate-fadeIn">
-                <span>💌</span>
-                <span className="truncate max-w-[260px] sm:max-w-md">{remoteParentCheer}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const ts = Math.max(Date.now(), parentCheerUpdatedAt);
-                    setDismissedCheerAt(ts);
-                    try {
-                      localStorage.setItem(STORAGE_KEY_DISMISSED_CHEER_AT, String(ts));
-                    } catch {}
-                  }}
-                  className="px-2 py-0.5 rounded-full bg-rose-500/30 hover:bg-rose-500/50 text-rose-200 text-[10px] font-black cursor-pointer"
-                >
-                  확인
-                </button>
-              </div>
-            )}
-            {hasActiveMission && parentDailyMission && (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/90 border border-amber-400/80 text-amber-100 text-xs font-bold shadow-md animate-fadeIn">
-                <span>🎯 오늘의 부모님 미션:</span>
-                <span className="text-yellow-300 font-black truncate max-w-[240px] sm:max-w-md">
-                  {parentDailyMission.text}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const completed: ParentDailyMission = {
-                      ...parentDailyMission,
-                      completedDate: todayStr,
-                    };
-                    setParentDailyMission(completed);
-                    void savePlayerDataToFirestore({ parentDailyMission: completed });
-                    addBonusExp(15);
-                    playVictoryFanfare();
-                    confetti({
-                      particleCount: 70,
-                      spread: 70,
-                      origin: { y: 0.25 },
-                    });
-                    triggerPartnerNotice('🎯 부모님 오늘의 미션 완료! 보너스 EXP +15!', '🎉');
-                  }}
-                  className="px-2.5 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[10px] font-black cursor-pointer active:scale-95"
-                >
-                  ✓ 완료! (+15 EXP)
-                </button>
-              </div>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* 2. 메인 게임 영역 (일반 배틀: 2단 분할 / 보스 미니게임 / 산수 요격: 단일 전체화면 확장) */}
+      {/* 2. 메인 게임 영역 (상단 전체 너비 배틀 필드 + 하단 전체 너비 3열 단어 카드 / 보스·산수 단일 확장) */}
       <main
-        className="flex-1 min-h-0 w-full max-w-5xl lg:max-w-6xl mx-auto px-1.5 sm:px-3 md:px-4 flex flex-col landscape-short:flex-row landscape-short:items-stretch overflow-hidden gap-1 sm:gap-1.5 md:gap-2"
+        className="flex-1 min-h-0 w-full max-w-6xl xl:max-w-7xl mx-auto px-1.5 sm:px-3 md:px-4 flex flex-col overflow-hidden gap-1 sm:gap-1.5 md:gap-2"
         style={{
           paddingBottom: 'max(4px, env(safe-area-inset-bottom, 4px))',
           paddingLeft: 'max(6px, env(safe-area-inset-left, 6px))',
@@ -3000,8 +2901,8 @@ export function App() {
           </div>
         ) : (
           <>
-            {/* 배틀 스테이지 (세로 모드: 상단, 가로 단축 모드: 좌측 42%) */}
-            <div className="w-full landscape-short:w-[42%] flex-none landscape-short:flex-1 min-h-0 flex flex-col justify-center">
+            {/* 상단 전체 너비 가로형 배틀 스테이지 */}
+            <div className="w-full flex-none flex flex-col justify-center">
               <GodzillaStage
                 level={gameState.level}
                 isShootingBeam={isShootingBeam}
@@ -3051,9 +2952,9 @@ export function App() {
               />
             </div>
 
-            {/* 3개 국어 카드 보드 (세로 모드: 하단, 가로 단축 모드: 우측 58%) */}
+            {/* 하단 전체 너비 3개 국어 카드 보드 */}
             <div
-              className="flex-1 min-h-0 w-full landscape-short:w-[58%] flex flex-col overflow-hidden"
+              className="flex-1 min-h-0 w-full flex flex-col overflow-hidden"
               style={{
                 pointerEvents: (isGameOver || battleStatus !== 'PLAYING' || isFinishingStage || isStageClearReady || isVoiceModalOpen || !!comboWord) ? 'none' : 'auto',
               }}
@@ -3410,6 +3311,34 @@ export function App() {
                   } catch {}
                   savePlayerDataToFirestore({ eggCount: next });
                   return next;
+                });
+              }
+            }}
+          />
+        )}
+        {isAudioRadioOpen && (
+          <AudioRadioModal
+            isOpen={isAudioRadioOpen}
+            onClose={() => setIsAudioRadioOpen(false)}
+            words={safeWords}
+            wrongWords={normalizedWrongWords}
+            level={gameState.level}
+            onWordCompleted={({ expEarned, sessionCompletedCount }) => {
+              // 학부모 원격 모니터링에 음성 학습(📻 음성 학습) 기록 반영
+              recordStudyAttempt({ mode: 'audio', isCorrect: true });
+              if (expEarned > 0) {
+                addBonusExp(expEarned);
+              }
+              // 6단어(1스테이지 분량) 이상 청취/진행 시 오늘의 언어 퀘스트 완료 및 출석·알 보상 자동 인정
+              if (sessionCompletedCount >= 6) {
+                setDailyDualQuest((prev) => {
+                  if (prev.languageDone) return prev;
+                  const updated = { ...prev, languageDone: true };
+                  try {
+                    localStorage.setItem(STORAGE_KEY_DUAL_QUEST, JSON.stringify(updated));
+                  } catch {}
+                  savePlayerDataToFirestore({ dailyDualQuest: updated });
+                  return updated;
                 });
               }
             }}

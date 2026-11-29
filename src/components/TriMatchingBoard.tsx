@@ -234,7 +234,7 @@ export const TriMatchingBoard: React.FC<TriMatchingBoardProps> = ({
 
   return (
     <div
-      className={`w-full flex-1 min-h-0 h-full flex flex-col px-1 sm:px-2 md:px-3 pb-0.5 sm:pb-1 md:pb-2 ${
+      className={`w-full flex-1 min-h-0 h-full flex flex-col px-1 sm:px-2 md:px-3 pb-16 ${
         isScreenShaking ? 'animate-screen-shake' : ''
       }`}
     >
@@ -377,6 +377,7 @@ export const TriMatchingBoard: React.FC<TriMatchingBoardProps> = ({
 
                     // 텍스트 길이 및 일본어 여부에 따른 반응형 최적 폰트 크기 계산
                     const textLen = (card.text || '').length;
+                    const isVeryLongText = textLen >= 13;
                     const isLongText = textLen >= 9;
                     const isMediumText = textLen >= 7;
 
@@ -385,12 +386,14 @@ export const TriMatchingBoard: React.FC<TriMatchingBoardProps> = ({
                       mainTextSizeClass = card.subText
                         ? 'text-xs sm:text-sm md:text-base font-bold sm:font-black'
                         : isLongText
-                        ? 'text-[11px] sm:text-xs md:text-sm font-bold sm:font-black'
-                        : 'text-xs sm:text-sm md:text-base font-bold sm:font-black';
+                        ? 'text-[11px] sm:text-xs md:text-sm lg:text-base font-bold sm:font-black'
+                        : 'text-xs sm:text-sm md:text-base lg:text-lg font-bold sm:font-black';
+                    } else if (isVeryLongText) {
+                      mainTextSizeClass = 'text-[11px] sm:text-xs md:text-sm lg:text-base font-bold sm:font-black';
                     } else if (isLongText) {
-                      mainTextSizeClass = 'text-[11px] sm:text-xs md:text-sm font-bold sm:font-black';
+                      mainTextSizeClass = 'text-xs sm:text-sm md:text-base lg:text-lg font-bold sm:font-black';
                     } else if (isMediumText) {
-                      mainTextSizeClass = 'text-xs sm:text-sm md:text-base font-bold sm:font-black';
+                      mainTextSizeClass = 'text-xs sm:text-base md:text-lg font-bold sm:font-black';
                     }
 
                     const isHint = hintWordId !== undefined && hintWordId !== null && String(card.id) === String(hintWordId) && !isCleared;
@@ -431,14 +434,14 @@ export const TriMatchingBoard: React.FC<TriMatchingBoardProps> = ({
                             </div>
                           ) : (
                             <>
-                              <div className="flex items-center gap-1.5 overflow-hidden">
+                              <div className="flex items-center gap-1.5 min-w-0">
                                 {showIconHint && card.lang === 'ko' && card.emoji && (
                                   <span className="text-base sm:text-lg flex-shrink-0 select-none">
                                     {card.emoji}
                                   </span>
                                 )}
                                 <span
-                                  className={`${mainTextSizeClass} leading-tight truncate tracking-tight`}
+                                  className={`${mainTextSizeClass} leading-snug line-clamp-2 break-words tracking-tight`}
                                   style={{ textDecoration: textDeco }}
                                 >
                                   {card.text}
@@ -451,7 +454,7 @@ export const TriMatchingBoard: React.FC<TriMatchingBoardProps> = ({
                               </div>
                               {card.subText && (
                                 <span
-                                  className="text-[11px] sm:text-xs md:text-sm font-bold text-emerald-300 leading-tight truncate mt-0.5"
+                                  className="text-[11px] sm:text-xs md:text-sm font-bold text-emerald-300 leading-tight line-clamp-1 break-all mt-0.5"
                                   style={{ textDecoration: textDeco }}
                                 >
                                   {card.subText}

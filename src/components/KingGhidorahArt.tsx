@@ -290,13 +290,10 @@ export const KingGhidorahArt: React.FC<KingGhidorahArtProps> = ({
 
   return (
     <svg
-      viewBox="0 0 336 220"
-      width="100%"
-      height="100%"
-      preserveAspectRatio="xMaxYMax meet"
-      overflow="visible"
-      style={{ display: 'block', overflow: 'visible' }}
-      className={isDefeated ? 'ghid-defeated' : ''}
+      viewBox="0 -24 336 244"
+      preserveAspectRatio="xMidYMid meet"
+      style={{ display: 'block' }}
+      className={`h-full max-h-full w-auto max-w-full object-contain block overflow-visible ${isDefeated ? 'ghid-defeated' : ''}`}
       role="img"
       aria-label="킹 기도라 (King Ghidorah)"
     >

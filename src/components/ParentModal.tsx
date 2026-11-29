@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import type { WordItem, DailyDualQuest, LearningAnalyticsData } from '../types';
 import { X, Save, RotateCcw, AlertCircle, CheckCircle, Heart, BarChart3, BookOpen, ShieldAlert } from 'lucide-react';
 import { DEFAULT_WORDS, auditAndHealWords, REGEX_KOREAN, REGEX_ENGLISH } from '../data/words';
+import { TOTAL_MATH_STAGES } from '../data/mathData';
 import { getUnlockedPartIds, getUnlockedTitleIds } from '../data/atomicPartsData';
 import {
   loadLearningAnalytics,
@@ -11,7 +12,6 @@ import {
 } from '../data/learningAnalytics';
 import { getThisWeekEarnedCouponMinutes } from '../data/gachaRewards';
 import { formatDateToStr } from '../hooks/useAttendance';
-import { savePlayerDataToFirestore } from '../firebase';
 
 export const STORAGE_KEY_PARENT_CHEER = 'godzilla_parent_cheer_message';
 
@@ -264,10 +264,6 @@ export const ParentModal: React.FC<ParentModalProps> = ({
     const trimmed = cheerMessage.trim();
     try {
       localStorage.setItem(STORAGE_KEY_PARENT_CHEER, trimmed);
-      void savePlayerDataToFirestore({
-        parentCheerMessage: trimmed,
-        parentCheerUpdatedAt: Date.now(),
-      });
       setCheerSaved(true);
       window.setTimeout(() => setCheerSaved(false), 1800);
     } catch {
@@ -684,7 +680,7 @@ export const ParentModal: React.FC<ParentModalProps> = ({
                       🧮 초2 산수 디펜스 성취도
                     </div>
                     <div style={{ fontSize: '18px', fontWeight: 900, color: '#ffffff' }}>
-                      STAGE {mathStageNum} <span style={{ fontSize: '12px', color: '#64748b' }}>/ 12</span>
+                      STAGE {mathStageNum} <span style={{ fontSize: '12px', color: '#64748b' }}>/ {TOTAL_MATH_STAGES}</span>
                     </div>
                     <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '4px', fontWeight: 700 }}>
                       {getMathCurriculumLabel(mathStageNum)}

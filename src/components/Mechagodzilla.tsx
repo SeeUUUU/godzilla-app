@@ -18,12 +18,13 @@ export const Mechagodzilla: React.FC<MechagodzillaProps> = ({
 
   return (
     <div
-      className={`relative flex items-end justify-center select-none ${className}`}
+      className={`relative h-full max-h-full max-w-full w-auto flex items-end justify-center select-none overflow-visible ${className}`}
       style={{
         height: '100%',
         maxHeight: '100%',
+        maxWidth: '100%',
         width: 'auto',
-        aspectRatio: '260 / 240',
+        aspectRatio: '280 / 274',
         position: 'relative',
         display: 'flex',
         alignItems: 'flex-end',
@@ -105,8 +106,9 @@ export const Mechagodzilla: React.FC<MechagodzillaProps> = ({
 
       {/* 4. 메카고질라 벡터 SVG */}
       <svg
-        viewBox="0 0 280 250"
-        className={`h-full w-auto max-h-full block object-contain pointer-events-none ${
+        viewBox="0 -24 280 274"
+        preserveAspectRatio="xMidYMid meet"
+        className={`h-full max-h-full w-auto max-w-full block object-contain pointer-events-none overflow-visible ${
           isHit ? 'animate-boss-hit' : isCritical ? 'animate-boss-tremble' : ''
         }`}
         style={{

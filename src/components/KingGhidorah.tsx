@@ -51,13 +51,13 @@ export const KingGhidorah: React.FC<KingGhidorahProps> = ({
 
   return (
     <div
-      className={`relative flex items-end justify-center select-none ${className}`}
+      className={`relative h-full max-h-full max-w-full w-auto flex items-end justify-center select-none overflow-visible ${className}`}
       style={{
-        // 레이아웃 점유 크기(기존 240:220)는 그대로 유지하여 HP 바/배틀 레이아웃을 보호한다.
         height: '100%',
         maxHeight: '100%',
+        maxWidth: '100%',
         width: 'auto',
-        aspectRatio: '240 / 220',
+        aspectRatio: '336 / 244',
         position: 'relative',
         display: 'flex',
         alignItems: 'flex-end',
@@ -72,18 +72,12 @@ export const KingGhidorah: React.FC<KingGhidorahProps> = ({
         opacity: isDefeated ? 0.45 : 1,
       }}
     >
-      {/* 킹 기도라 SVG: 기준 박스 대비 가로 140% (viewBox 336x220 == 240x220 의 1.4배) 로
-          좌측(고질라 방향)으로 확장해 배틀 영역을 묵직하게 채운다. */}
+      {/* 킹 기도라 SVG (전신 비율 고정 및 컨테이너 내부 유지) */}
       <div
-        className={`pointer-events-none ${
+        className={`h-full max-h-full max-w-full w-auto flex items-center justify-center pointer-events-none overflow-visible ${
           isHit ? 'animate-boss-hit' : isCritical ? 'animate-boss-tremble' : ''
         }`}
         style={{
-          position: 'absolute',
-          right: 0,
-          bottom: 0,
-          height: '100%',
-          width: '140%',
           filter: svgFilter,
           transition: 'filter 0.2s ease',
         }}

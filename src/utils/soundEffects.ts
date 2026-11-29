@@ -937,4 +937,31 @@ export const playBaseDamageSound = () => {
   }
 };
 
+// 17. 무전기 마이크 오픈 부드러운 신호음 (눈 감고 있을 때 말할 타이밍 알림)
+export const playWalkieBeepSound = () => {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const notes = [587.33, 880]; // D5 -> A5 부드러운 2음 차임
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      const start = now + idx * 0.09;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.15);
+    });
+  } catch (e) {
+    console.warn('Audio error:', e);
+  }
+};
+
+
 

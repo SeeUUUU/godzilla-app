@@ -9,7 +9,9 @@ import {
   Menu,
   X,
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { getGodzillaEvolution, getGodzillaAura } from '../types';
+import { useSickGodzillaMode } from './GodzillaArt';
 import { MONSTER_MAP } from '../data/monsterData';
 import {
   ATOMIC_PARTS,
@@ -52,6 +54,7 @@ interface HeaderProps {
   onOpenSpeedQuiz?: () => void;
   onOpenSchoolMission?: () => void;
   onOpenGeometryLab?: () => void;
+  onOpenAudioRadio?: () => void;
   userEmail?: string | null;
   onSignOut?: () => void;
   /** 학부모 관리자 계정(s9230179@gmail.com) 로그인 시에만 true → [📊 학부모 관리] 버튼 노출 */
@@ -94,6 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSpeedQuiz,
   onOpenSchoolMission,
   onOpenGeometryLab,
+  onOpenAudioRadio,
   userEmail,
   onSignOut,
   isParentAdmin = false,
@@ -114,6 +118,24 @@ export const Header: React.FC<HeaderProps> = ({
     ? ATOMIC_PARTS.find((p) => p.id === equippedAtomicGear.weapon)
     : null;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSickGodzilla, setSickGodzilla] = useSickGodzillaMode();
+
+  const handleToggleSickGodzilla = () => {
+    const next = !isSickGodzilla;
+    setSickGodzilla(next);
+    if (!next) {
+      try {
+        confetti({
+          particleCount: 90,
+          spread: 80,
+          origin: { y: 0.45 },
+          colors: ['#4ade80', '#38bdf8', '#fbbf24', '#ffffff'],
+        });
+      } catch {
+        // ignore
+      }
+    }
+  };
 
   // 듀얼 퀘스트 완료 개수 계산
   const dualQuestCount = (dailyDualQuest?.languageDone ? 1 : 0) + (dailyDualQuest?.mathDone ? 1 : 0);
@@ -137,14 +159,14 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       <header
-        className="w-full flex-none bg-slate-950/95 border-b border-slate-800/80 backdrop-blur-md px-2 sm:px-3 md:px-4 py-1.5 z-40 shadow-sm select-none"
+        className="w-full max-w-[100vw] overflow-x-hidden flex-none bg-slate-950/95 border-b border-slate-800/80 backdrop-blur-md px-2 sm:px-3 md:px-4 py-1.5 z-40 shadow-sm select-none"
         style={{
           paddingTop: 'max(6px, env(safe-area-inset-top, 6px))',
           paddingLeft: 'max(10px, env(safe-area-inset-left, 10px))',
           paddingRight: 'max(10px, env(safe-area-inset-right, 10px))',
         }}
       >
-        <div className="w-full max-w-6xl mx-auto flex flex-wrap md:flex-nowrap items-center justify-between gap-1.5 sm:gap-3">
+        <div className="w-full max-w-6xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2.5">
           {/* ─── 1. 좌측: 캐릭터 아바타 + 고질라 레벨 & EXP HUD ─── */}
           <div className="flex items-center gap-2 shrink-0 order-1">
             <div
@@ -170,6 +192,14 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               )}
               <span className="text-lg sm:text-xl leading-none">🦖</span>
+              {isSickGodzilla && (
+                <span
+                  className="absolute -top-1.5 -right-1.5 text-[11px] leading-none drop-shadow pointer-events-none"
+                  title="고질라도 함께 감기 요양 중이에요 🤒"
+                >
+                  🤒
+                </span>
+              )}
               {equippedWeapon && equippedWeapon.id !== 'part_weapon_standard' && (
                 <span
                   className="absolute -bottom-1 -right-1 text-[10px] leading-none drop-shadow pointer-events-none"
@@ -201,7 +231,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {equippedTitle && equippedTitle.id !== 'title_default' && (
                   <span
                     title={`아토믹 칭호: ${equippedTitle.title}`}
-                    className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-cyan-950/90 border border-cyan-400/70 text-cyan-200 text-[10px] font-black whitespace-nowrap shrink-0 leading-none"
+                    className="hidden xl:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-cyan-950/90 border border-cyan-400/70 text-cyan-200 text-[10px] font-black whitespace-nowrap shrink-0 leading-none"
                   >
                     <span>{equippedTitle.badgeIcon}</span>
                     <span>{equippedTitle.title.replace(/^[^\s]+\s/, '')}</span>
@@ -261,15 +291,15 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* ─── 2. 중앙: 핵심 과목 스위치 (언어 배틀 / 산수 요격) + 오늘 퀘스트 ─── */}
+          {/* ─── 2. 중앙: 핵심 과목 스위치 (언어 배틀 / 산수 요격 / 음성 학습) + 오늘 퀘스트 ─── */}
           {onSelectMode && (
-            <div className="w-full md:w-auto order-3 md:order-2 flex justify-center py-0.5 md:py-0">
-              <div className="flex items-center gap-1.5 bg-slate-900/95 p-1 rounded-xl border border-slate-800 shadow-inner">
+            <div className="w-full lg:w-auto order-3 lg:order-2 flex justify-center py-0.5 lg:py-0">
+              <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 max-w-full bg-slate-900/95 p-1 rounded-xl border border-slate-800 shadow-inner">
                 {/* [ 🔤 언어 배틀 ] */}
                 <button
                   type="button"
                   onClick={() => onSelectMode('language')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 ${
+                  className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 shrink-0 ${
                     activeMode === 'language'
                       ? 'bg-cyan-950 text-cyan-200 border border-cyan-400/80 shadow-[0_0_12px_rgba(6,182,212,0.35)] ring-1 ring-cyan-400/40'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -288,7 +318,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectMode('math')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 ${
+                  className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 shrink-0 ${
                     activeMode === 'math'
                       ? 'bg-amber-950 text-amber-200 border border-amber-400/80 shadow-[0_0_12px_rgba(245,158,11,0.35)] ring-1 ring-amber-400/40'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
@@ -302,6 +332,19 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                   )}
                 </button>
+
+                {/* [ 📻 음성 학습 (라디오·무전기 핸즈프리) ] */}
+                {onOpenAudioRadio && (
+                  <button
+                    type="button"
+                    onClick={onOpenAudioRadio}
+                    title="눈 감고 누워서 듣는 고질라 라디오 & 무전기 음성 퀴즈"
+                    className="flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-black transition-all cursor-pointer active:scale-95 bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-200 border border-emerald-400/60 shadow-[0_0_10px_rgba(16,185,129,0.22)] shrink-0"
+                  >
+                    <span>📻</span>
+                    <span>음성 학습</span>
+                  </button>
+                )}
 
                 {/* 오늘의 퀘스트 달성 뱃지 */}
                 {dailyDualQuest && (
@@ -330,7 +373,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* ─── 3. 우측: 핵심 재화(알 · 쿠폰 · 도감 · 상자) + [☰ 메뉴] ─── */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 md:order-3">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 order-2 lg:order-3">
             {/* [재화 1] 🥚 괴수 알 */}
             {onOpenGacha && (
               <button
@@ -479,6 +522,29 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>보너스 게임 &amp; 특훈</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
+                  {onOpenAudioRadio && (
+                    <button
+                      type="button"
+                      onClick={() => handleMenuAction(onOpenAudioRadio)}
+                      className="col-span-2 flex items-center justify-between gap-2.5 p-3 rounded-xl bg-gradient-to-r from-emerald-950/80 via-cyan-950/80 to-slate-900 hover:brightness-110 border border-emerald-400/70 text-left transition-all active:scale-95 cursor-pointer shadow-md"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-2xl shrink-0">📻</span>
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-black text-emerald-200 truncate">
+                            핸즈프리 음성 라디오 &amp; 무전기 퀴즈
+                          </div>
+                          <div className="text-[10px] text-slate-300 truncate">
+                            눈 감고 누워서 연속 듣기 · 말로만 티키타카 학습
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/60 text-[10px] font-black text-emerald-200 shrink-0">
+                        요양 추천
+                      </span>
+                    </button>
+                  )}
+
                   {onOpenSpeedQuiz && (
                     <button
                       type="button"
@@ -606,6 +672,34 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>설정 &amp; 학부모 메뉴</span>
                 </div>
                 <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleSickGodzilla}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border transition-all active:scale-[0.99] cursor-pointer ${
+                      isSickGodzilla
+                        ? 'bg-sky-950/50 border-sky-400/60 text-sky-100'
+                        : 'bg-emerald-950/40 border-emerald-500/60 text-emerald-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-base leading-none">
+                        {isSickGodzilla ? '🤒' : '💪'}
+                      </span>
+                      <span className="text-xs sm:text-sm font-black">
+                        고질라 독감 요양 모습
+                      </span>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
+                        isSickGodzilla
+                          ? 'bg-sky-500 text-slate-950'
+                          : 'bg-emerald-500 text-slate-950'
+                      }`}
+                    >
+                      {isSickGodzilla ? '요양 중 🧊' : '완쾌! 🎉'}
+                    </span>
+                  </button>
+
                   {onToggleVoiceAttack && (
                     <button
                       type="button"
