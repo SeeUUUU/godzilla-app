@@ -312,20 +312,36 @@ export const GeometryDiagramSvg: React.FC<{
             strokeWidth="3"
           />
           <circle cx="68" cy="98" r="12" fill="#0f172a" stroke="#60a5fa" strokeWidth="2" />
-          {/* 직각 표시 (イ) */}
-          <polyline
-            points="30,112 48,112 48,130"
-            fill="none"
-            stroke="#fde047"
-            strokeWidth="2.8"
-          />
+          {/* 직각 표시 (イ) - 정답 확인 / 사전 모드에서만 표시 */}
+          {showAnswerHint && (
+            <polyline
+              points="30,112 48,112 48,130"
+              fill="none"
+              stroke="#fde047"
+              strokeWidth="2.8"
+            />
+          )}
           {/* ア, イ, ウ 라벨 */}
           <circle cx="42" cy="52" r="11" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.8" />
           <text x="42" y="56" textAnchor="middle" fill="#e2e8f0" fontSize="12" fontWeight="900">
             ア
           </text>
-          <circle cx="44" cy="116" r="12" fill="#be123c" stroke="#fda4af" strokeWidth="2.2" />
-          <text x="44" y="120" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
+          <circle
+            cx="44"
+            cy="116"
+            r={showAnswerHint ? 12 : 11}
+            fill={showAnswerHint ? '#be123c' : '#0f172a'}
+            stroke={showAnswerHint ? '#fda4af' : '#94a3b8'}
+            strokeWidth={showAnswerHint ? 2.2 : 1.8}
+          />
+          <text
+            x="44"
+            y="120"
+            textAnchor="middle"
+            fill={showAnswerHint ? '#ffffff' : '#e2e8f0'}
+            fontSize="12"
+            fontWeight="900"
+          >
             イ
           </text>
           <circle cx="132" cy="118" r="11" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.8" />
@@ -333,33 +349,49 @@ export const GeometryDiagramSvg: React.FC<{
             ウ
           </text>
 
-          {/* 오른쪽 삼각자 (꼭대기 エ가 직각인 이등변 직각삼각형) */}
+          {/* 오른쪽 삼각자 (꼭대기 エ가 정확한 90°인 직각이등변삼각형: dx=80, dy=80) */}
           <polygon
-            points="265,30 190,125 340,125"
+            points="265,40 185,120 345,120"
             fill="#60a5fa"
             fillOpacity={0.35}
             stroke="#3b82f6"
             strokeWidth="3"
           />
-          <circle cx="265" cy="95" r="12" fill="#0f172a" stroke="#60a5fa" strokeWidth="2" />
-          {/* 꼭대기 エ의 직각 기호 */}
-          <polyline
-            points="253,45 265,57 277,45"
-            fill="none"
-            stroke="#fde047"
-            strokeWidth="2.8"
-          />
+          <circle cx="265" cy="94" r="10" fill="#0f172a" stroke="#60a5fa" strokeWidth="2" />
+          {/* 꼭대기 エ의 직각 기호 - 정답 확인 / 사전 모드에서만 표시 */}
+          {showAnswerHint && (
+            <polyline
+              points="253,52 265,64 277,52"
+              fill="none"
+              stroke="#fde047"
+              strokeWidth="2.8"
+            />
+          )}
           {/* エ, オ, カ 라벨 */}
-          <circle cx="265" cy="48" r="12" fill="#be123c" stroke="#fda4af" strokeWidth="2.2" />
-          <text x="265" y="52" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
+          <circle
+            cx="265"
+            cy="58"
+            r={showAnswerHint ? 12 : 11}
+            fill={showAnswerHint ? '#be123c' : '#0f172a'}
+            stroke={showAnswerHint ? '#fda4af' : '#94a3b8'}
+            strokeWidth={showAnswerHint ? 2.2 : 1.8}
+          />
+          <text
+            x="265"
+            y="62"
+            textAnchor="middle"
+            fill={showAnswerHint ? '#ffffff' : '#e2e8f0'}
+            fontSize="12"
+            fontWeight="900"
+          >
             エ
           </text>
-          <circle cx="218" cy="114" r="11" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.8" />
-          <text x="218" y="118" textAnchor="middle" fill="#e2e8f0" fontSize="12" fontWeight="900">
+          <circle cx="215" cy="109" r="11" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.8" />
+          <text x="215" y="113" textAnchor="middle" fill="#e2e8f0" fontSize="12" fontWeight="900">
             オ
           </text>
-          <circle cx="312" cy="114" r="11" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.8" />
-          <text x="312" y="118" textAnchor="middle" fill="#e2e8f0" fontSize="12" fontWeight="900">
+          <circle cx="315" cy="109" r="11" fill="#0f172a" stroke="#94a3b8" strokeWidth="1.8" />
+          <text x="315" y="113" textAnchor="middle" fill="#e2e8f0" fontSize="12" fontWeight="900">
             カ
           </text>
         </svg>
@@ -405,12 +437,12 @@ export const GeometryDiagramSvg: React.FC<{
           {/* ア: 사다리꼴 (직사각형 아님) */}
           <polygon
             points={`${1 * cell},${1 * cell} ${5 * cell},${1 * cell} ${4 * cell},${4 * cell} ${2 * cell},${4 * cell}`}
-            fill="#fde047"
-            fillOpacity={0.28}
-            stroke="#facc15"
+            fill={showAnswerHint ? '#fde047' : '#38bdf8'}
+            fillOpacity={0.24}
+            stroke={showAnswerHint ? '#facc15' : '#60a5fa'}
             strokeWidth="2"
           />
-          <text x={3 * cell} y={2.8 * cell} textAnchor="middle" fill="#fef08a" fontSize="12" fontWeight="900">
+          <text x={3 * cell} y={2.8 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             ア
           </text>
 
@@ -421,9 +453,9 @@ export const GeometryDiagramSvg: React.FC<{
             width={4 * cell}
             height={3 * cell}
             fill="#38bdf8"
-            fillOpacity={spec.targetType === 'chohokei' ? 0.45 : 0.28}
-            stroke="#38bdf8"
-            strokeWidth="2.4"
+            fillOpacity={showAnswerHint && spec.targetType === 'chohokei' ? 0.5 : 0.24}
+            stroke={showAnswerHint && spec.targetType === 'chohokei' ? '#fde047' : '#60a5fa'}
+            strokeWidth={showAnswerHint && spec.targetType === 'chohokei' ? '2.8' : '2'}
           />
           <text x={8 * cell} y={2.8 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             イ
@@ -432,29 +464,31 @@ export const GeometryDiagramSvg: React.FC<{
           {/* ウ: 이등변삼각형 (직각 없음) */}
           <polygon
             points={`${12 * cell},${2.5 * cell} ${17 * cell},${1 * cell} ${17 * cell},${4 * cell}`}
-            fill="#fde047"
-            fillOpacity={0.28}
-            stroke="#facc15"
+            fill={showAnswerHint ? '#fde047' : '#38bdf8'}
+            fillOpacity={0.24}
+            stroke={showAnswerHint ? '#facc15' : '#60a5fa'}
             strokeWidth="2"
           />
-          <text x={15.3 * cell} y={2.8 * cell} textAnchor="middle" fill="#fef08a" fontSize="12" fontWeight="900">
+          <text x={15.3 * cell} y={2.8 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             ウ
           </text>
 
           {/* エ: 왼쪽 아래 직각삼각형 */}
           <polygon
             points={`${1 * cell},${4 * cell} ${1 * cell},${7 * cell} ${4 * cell},${7 * cell}`}
-            fill="#fb7185"
-            fillOpacity={spec.targetType === 'chokkaku_sankakukei' ? 0.45 : 0.28}
-            stroke="#fb7185"
-            strokeWidth="2.4"
+            fill={showAnswerHint ? '#fb7185' : '#38bdf8'}
+            fillOpacity={showAnswerHint && spec.targetType === 'chokkaku_sankakukei' ? 0.5 : 0.24}
+            stroke={showAnswerHint && spec.targetType === 'chokkaku_sankakukei' ? '#fde047' : '#60a5fa'}
+            strokeWidth={showAnswerHint && spec.targetType === 'chokkaku_sankakukei' ? '2.8' : '2'}
           />
-          <polyline
-            points={`${1 * cell},${6.3 * cell} ${1.7 * cell},${6.3 * cell} ${1.7 * cell},${7 * cell}`}
-            fill="none"
-            stroke="#fde047"
-            strokeWidth="1.8"
-          />
+          {showAnswerHint && (
+            <polyline
+              points={`${1 * cell},${6.3 * cell} ${1.7 * cell},${6.3 * cell} ${1.7 * cell},${7 * cell}`}
+              fill="none"
+              stroke="#fde047"
+              strokeWidth="1.8"
+            />
+          )}
           <text x={2 * cell} y={6.3 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             エ
           </text>
@@ -465,10 +499,10 @@ export const GeometryDiagramSvg: React.FC<{
             y={4.5 * cell}
             width={3 * cell}
             height={3 * cell}
-            fill="#34d399"
-            fillOpacity={spec.targetType === 'seihokei' ? 0.48 : 0.28}
-            stroke="#34d399"
-            strokeWidth="2.4"
+            fill={showAnswerHint ? '#34d399' : '#38bdf8'}
+            fillOpacity={showAnswerHint && spec.targetType === 'seihokei' ? 0.5 : 0.24}
+            stroke={showAnswerHint && spec.targetType === 'seihokei' ? '#fde047' : '#60a5fa'}
+            strokeWidth={showAnswerHint && spec.targetType === 'seihokei' ? '2.8' : '2'}
           />
           <text x={7.5 * cell} y={6.3 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             オ
@@ -477,17 +511,19 @@ export const GeometryDiagramSvg: React.FC<{
           {/* カ: 직각삼각형 (왼쪽 위가 직각) */}
           <polygon
             points={`${10 * cell},${4.5 * cell} ${13 * cell},${4.5 * cell} ${10 * cell},${7.5 * cell}`}
-            fill="#fb7185"
-            fillOpacity={spec.targetType === 'chokkaku_sankakukei' ? 0.45 : 0.28}
-            stroke="#fb7185"
-            strokeWidth="2.4"
+            fill={showAnswerHint ? '#fb7185' : '#38bdf8'}
+            fillOpacity={showAnswerHint && spec.targetType === 'chokkaku_sankakukei' ? 0.5 : 0.24}
+            stroke={showAnswerHint && spec.targetType === 'chokkaku_sankakukei' ? '#fde047' : '#60a5fa'}
+            strokeWidth={showAnswerHint && spec.targetType === 'chokkaku_sankakukei' ? '2.8' : '2'}
           />
-          <polyline
-            points={`${10 * cell},${5.2 * cell} ${10.7 * cell},${5.2 * cell} ${10.7 * cell},${4.5 * cell}`}
-            fill="none"
-            stroke="#fde047"
-            strokeWidth="1.8"
-          />
+          {showAnswerHint && (
+            <polyline
+              points={`${10 * cell},${5.2 * cell} ${10.7 * cell},${5.2 * cell} ${10.7 * cell},${4.5 * cell}`}
+              fill="none"
+              stroke="#fde047"
+              strokeWidth="1.8"
+            />
+          )}
           <text x={11 * cell} y={5.9 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             カ
           </text>
@@ -495,12 +531,12 @@ export const GeometryDiagramSvg: React.FC<{
           {/* キ: 일반 삼각형 (직각 없음) */}
           <polygon
             points={`${15.5 * cell},${4.5 * cell} ${14 * cell},${7.5 * cell} ${17 * cell},${7.5 * cell}`}
-            fill="#fde047"
-            fillOpacity={0.28}
-            stroke="#facc15"
+            fill={showAnswerHint ? '#fde047' : '#38bdf8'}
+            fillOpacity={0.24}
+            stroke={showAnswerHint ? '#facc15' : '#60a5fa'}
             strokeWidth="2"
           />
-          <text x={15.5 * cell} y={6.7 * cell} textAnchor="middle" fill="#fef08a" fontSize="12" fontWeight="900">
+          <text x={15.5 * cell} y={6.7 * cell} textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="900">
             キ
           </text>
         </svg>
@@ -584,7 +620,7 @@ export const GeometryDiagramSvg: React.FC<{
             {showAnswerHint ? '正方形!' : 'どんな 四角形？'}
           </text>
           <text x="292" y="122" textAnchor="middle" fill="#fde047" fontSize="10" fontWeight="900">
-            ③ 4つの へんが 同じ!
+            {showAnswerHint ? '③ 4つの へんが 同じ!' : '③ どんな とくちょう？'}
           </text>
         </svg>
       );
@@ -599,7 +635,7 @@ export const GeometryDiagramSvg: React.FC<{
       const x0 = (340 - boxW) / 2;
       const y0 = 32;
       return (
-        <svg viewBox="0 0 340 160" className="w-full max-w-[350px] h-auto mx-auto select-none">
+        <svg viewBox="0 0 340 178" className="w-full max-w-[350px] h-auto mx-auto select-none">
           <rect
             x={x0}
             y={y0}
@@ -658,7 +694,9 @@ export const GeometryDiagramSvg: React.FC<{
               ? showAnswerHint
                 ? `下の へん = ${topCm}cm!`
                 : '下の へん = ❓ cm'
-              : `まわりの 長さ = ${topCm}+${sideCm}+${topCm}+${sideCm} = ❓`}
+              : showAnswerHint
+              ? `まわりの 長さ = ${topCm}+${sideCm}+${topCm}+${sideCm} = ${(topCm + sideCm) * 2}cm!`
+              : 'まわりの 長さ = ❓ cm'}
           </text>
         </svg>
       );
@@ -667,7 +705,7 @@ export const GeometryDiagramSvg: React.FC<{
     // [시험지 2장 오른쪽 3번] 유미코가 직사각형 종이를 대각선 점선으로 자르기
     case 'cut_rectangle': {
       return (
-        <svg viewBox="0 0 350 150" className="w-full max-w-[360px] h-auto mx-auto select-none">
+        <svg viewBox="0 0 350 158" className="w-full max-w-[360px] h-auto mx-auto select-none">
           {/* 분홍색 직사각형 종이 */}
           <rect
             x="65"
@@ -704,13 +742,15 @@ export const GeometryDiagramSvg: React.FC<{
           />
           <circle cx="75" cy="30" r="14" fill="none" stroke="#22d3ee" strokeWidth="2" strokeDasharray="3,2" />
           <text x="42" y="18" textAnchor="middle" fill="#67e8f9" fontSize="11" fontWeight="900">
-            直角の かど!
+            {showAnswerHint ? '直角の かど!' : '直角!'}
           </text>
           <text x="275" y="26" fontSize="16">
             ✂️
           </text>
           <text x="165" y="144" textAnchor="middle" fill="#fde047" fontSize="12" fontWeight="900">
-            できた 形は 『直角の 【かど】』が ある 三角形！
+            {showAnswerHint
+              ? 'できた 形は 『直角の 【かど】』が ある 三角形！'
+              : 'できた 形は 『直角の 【 ❓ 】』が ある 三角形！'}
           </text>
         </svg>
       );
@@ -744,26 +784,41 @@ export const GeometryDiagramSvg: React.FC<{
             stroke="#fde047"
             strokeWidth="3"
           />
+          {/* 풀기 전: 칸 수를 직접 세도록 기준만 안내 / 풀고 난 뒤: 치수 라벨 공개 */}
           <text
-            x={(1 + spec.yokoCm / 2) * cell}
-            y={0.75 * cell}
-            textAnchor="middle"
-            fill="#fde047"
+            x={w - 6}
+            y={4.65 * cell}
+            textAnchor="end"
+            fill="#94a3b8"
             fontSize="11"
             fontWeight="900"
           >
-            よこ (가로) = {spec.yokoCm}cm
+            1マス = 1cm
           </text>
-          <text
-            x={2.5 * cell}
-            y={(1 + spec.tateCm / 2) * cell}
-            textAnchor="middle"
-            fill="#ffffff"
-            fontSize="11"
-            fontWeight="900"
-          >
-            たて {spec.tateCm}cm
-          </text>
+          {showAnswerHint && (
+            <>
+              <text
+                x={(1 + spec.yokoCm / 2) * cell}
+                y={0.75 * cell}
+                textAnchor="middle"
+                fill="#fde047"
+                fontSize="11"
+                fontWeight="900"
+              >
+                よこ = {spec.yokoCm}cm
+              </text>
+              <text
+                x={(1 + spec.yokoCm / 2) * cell}
+                y={(1 + spec.tateCm / 2) * cell + 4}
+                textAnchor="middle"
+                fill="#ffffff"
+                fontSize="11"
+                fontWeight="900"
+              >
+                たて = {spec.tateCm}cm
+              </text>
+            </>
+          )}
         </svg>
       );
     }

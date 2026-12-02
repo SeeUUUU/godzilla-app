@@ -156,6 +156,11 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
   const [mothraShieldActive, setMothraShieldActive] = useState(() => equippedPartnerId === 'mothra');
   const [meteorProgress, setMeteorProgress] = useState(0); // 0 ~ 100%
   const [selectedWrongChoices, setSelectedWrongChoices] = useState<string[]>([]);
+  const [isWrongCooldown, setIsWrongCooldown] = useState(false);
+  const wrongCooldownTimerRef = useRef<number | null>(null);
+  const [isFloorLocked, setIsFloorLocked] = useState(false);
+  // 바닥 충돌 후 재도전 중이거나 오답을 낸 경우, 힌트 버튼을 반짝여 스스로 원리를 확인하도록 유도
+  const needsHintNudge = isFloorLocked || selectedWrongChoices.length > 0;
   const [isShootingBeam, setIsShootingBeam] = useState(false);
   const [isExploding, setIsExploding] = useState(false);
   const [isImpactShaking, setIsImpactShaking] = useState(false);
@@ -182,7 +187,7 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
   // 🧠 실시간 적응형 난이도 엔진 (Adaptive ZPD: 10초 ~ 18초 동적 낙하 속도 & 징검다리 힌트)
   const [adaptiveFallDurationMs, setAdaptiveFallDurationMs] = useState<number>(FALL_DURATION_MS);
   const adaptiveFallDurationRef = useRef<number>(FALL_DURATION_MS);
-  const problemStartTimeRef = useRef<number>(performance.now());
+  const problemStartTimeRef = useRef<number>(0);
   const recentPerfRef = useRef<Array<{ isCorrect: boolean; responseTimeMs: number }>>([]);
   const [consecutiveFailures, setConsecutiveFailures] = useState<number>(0);
 
@@ -396,6 +401,11 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
     setGodzillaPhase('idle');
     setBeamCoord(null);
     pendingAnswerDisplayRef.current = null;
+    if (wrongCooldownTimerRef.current !== null) {
+      window.clearTimeout(wrongCooldownTimerRef.current);
+      wrongCooldownTimerRef.current = null;
+    }
+    setIsWrongCooldown(false);
     if (answerSpeechFallbackRef.current !== null) {
       window.clearTimeout(answerSpeechFallbackRef.current);
       answerSpeechFallbackRef.current = null;
@@ -489,21 +499,22 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
       setMothraShieldActive(false);
       onPartnerNotice?.('모스라의 수호 쉴드! 충돌 데미지 1회 무효화!', '🛡️');
       setIsImpactShaking(true);
-      setDefenseDamageAlert('🦋 모스라 수호 쉴드! 충돌 1회 무효화!');
+      setDefenseDamageAlert('🦋 모스라 수호 쉴드! 충돌 1회 무효화 — 끝까지 풀어보자!');
       window.setTimeout(() => setIsImpactShaking(false), 400);
-      window.setTimeout(() => setDefenseDamageAlert(null), 1200);
+      window.setTimeout(() => setDefenseDamageAlert(null), 1600);
 
       nextRoundTimerRef.current = window.setTimeout(() => {
         setIsImpactShaking(false);
         cancel();
-        setRoundIndex((curr) => (curr + 1 < totalRounds ? curr + 1 : curr));
+        setIsFloorLocked(true);
+        setMeteorProgress(90);
         setPhase('PLAYING');
-      }, 1400);
+      }, 1100);
       return;
     }
 
     setLives((prev) => {
-      triggerDamageFeedback(prev, '⚠️ 기지 방어막 손상! 하트 -1');
+      triggerDamageFeedback(prev, '⚠️ 바닥 충돌! 하트 -1 — 이 문제를 끝까지 풀어요!');
       const nextLives = Math.max(0, prev - 1);
       if (nextLives <= 0) {
         nextRoundTimerRef.current = window.setTimeout(() => {
@@ -515,13 +526,14 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
         nextRoundTimerRef.current = window.setTimeout(() => {
           setIsImpactShaking(false);
           cancel();
-          setRoundIndex((curr) => (curr + 1 < totalRounds ? curr + 1 : curr));
+          setIsFloorLocked(true);
+          setMeteorProgress(90);
           setPhase('PLAYING');
-        }, 1400);
+        }, 1100);
       }
       return nextLives;
     });
-  }, [clearAllTimers, cancel, mothraShieldActive, onPartnerNotice, triggerDamageFeedback, isWordProblem, showQuickTip, currentProblem, updateAdaptiveZpd, totalRounds]);
+  }, [clearAllTimers, cancel, mothraShieldActive, onPartnerNotice, triggerDamageFeedback, isWordProblem, showQuickTip, currentProblem, updateAdaptiveZpd]);
 
   // 🌟 언어배틀급 극딜 아토믹 레이저 빔: 고질라 입 -> 운석 중심 실시간 벡터 좌표 연산
   const updateBeamCoordinates = useCallback(() => {
@@ -541,12 +553,9 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
 
     // 타겟(운석 중심) 위치: 가로 50%
     const endX = W * 0.5;
-    let endY = 0;
-    if (isWordProblem) {
-      endY = H * 0.28 + (isSm ? 50 : 40);
-    } else {
-      endY = (H * (meteorProgress * 0.78) / 100) + 38;
-    }
+    const endY = isWordProblem
+      ? H * 0.28 + (isSm ? 50 : 40)
+      : (H * (meteorProgress * 0.78)) / 100 + 38;
 
     const dx = endX - startX;
     const dy = endY - startY;
@@ -700,6 +709,8 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
       setBeamCoord(null);
       setIsImpactShaking(false);
       setSelectedWrongChoices([]);
+      setIsFloorLocked(false);
+      setIsWrongCooldown(false);
       setSolvedAnswerDisplay(null);
       pendingAnswerDisplayRef.current = null;
       setMeteorProgress(0);
@@ -782,7 +793,7 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
   // 8. 보기 클릭 (정답 / 오답)
   const handleSelectChoice = useCallback(
     (choice: string) => {
-      if (!isStarted || phase !== 'PLAYING' || isShootingBeam || isExploding) return;
+      if (!isStarted || phase !== 'PLAYING' || isShootingBeam || isExploding || isWrongCooldown) return;
 
       // 조기 선택 시 읽기 상태 즉시 해제 및 TTS/안전 타이머 취소
       setIsClockReading(false);
@@ -807,8 +818,9 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
         }
         updateAdaptiveZpd(true, responseTimeMs);
 
-        // [정답] 콤보 누적 및 버닝 피버 판정
-        const nextCombo = combo + 1;
+        // [정답] 한 번에 명중(노찍기)일 때만 콤보 누적 및 버닝 피버 판정
+        const isFirstTryClean = selectedWrongChoices.length === 0 && !isFloorLocked;
+        const nextCombo = isFirstTryClean ? combo + 1 : 0;
         setCombo(nextCombo);
         setMaxCombo((prev) => Math.max(prev, nextCombo));
         const currentIsFever = nextCombo >= 3;
@@ -942,11 +954,16 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
               : ['#f59e0b', '#ef4444', '#38bdf8', '#ffffff', '#10b981'],
           });
 
-          // M10: 황금 운석 요격 보너스 피드백
+          // M10: 황금 운석 요격 보너스 / 원샷 명중 피드백
           if (isGoldenMeteor) {
             setDefenseDamageAlert('🌟 황금 보너스 운석 격파! 알 조각 & 보너스 획득! 🌟');
             window.setTimeout(() => setDefenseDamageAlert(null), 1800);
             onPartnerNotice?.('⭐ 황금 운석 요격 성공! 보너스 알 조각을 획득했어요! ⭐', '🌟');
+          } else if (isFirstTryClean) {
+            setDefenseDamageAlert(
+              nextCombo >= 2 ? `🎯 원샷 명중! (${nextCombo}연속 콤보!)` : '🎯 원샷 명중!'
+            );
+            window.setTimeout(() => setDefenseDamageAlert(null), 1200);
           }
 
           // 레이저 소멸 및 고질라 대기 모션 복귀
@@ -1015,6 +1032,16 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
         setCombo(0);
         showQuickTip(currentProblem, choice);
 
+        // 연타·찍기 방지: 오답 선택 시 1.5초 동안 보기 잠금
+        if (wrongCooldownTimerRef.current !== null) {
+          window.clearTimeout(wrongCooldownTimerRef.current);
+        }
+        setIsWrongCooldown(true);
+        wrongCooldownTimerRef.current = window.setTimeout(() => {
+          wrongCooldownTimerRef.current = null;
+          setIsWrongCooldown(false);
+        }, 1500);
+
         if (mothraShieldActive) {
           setMothraShieldActive(false);
           setIsImpactShaking(true);
@@ -1063,6 +1090,11 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
       updateAdaptiveZpd,
       totalRounds,
       isWeaknessMode,
+      godzillaEvo.tier,
+      updateBeamCoordinates,
+      isWrongCooldown,
+      isFloorLocked,
+      selectedWrongChoices.length,
     ]
   );
 
@@ -1092,6 +1124,8 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
     cancel();
     lastSpokenProblemIdRef.current = null;
     setSelectedWrongChoices([]);
+    setIsFloorLocked(false);
+    setIsWrongCooldown(false);
     setMeteorProgress(0);
     setIsShootingBeam(false);
     setIsExploding(false);
@@ -1111,6 +1145,8 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
     hasSubmittedClearRef.current = false;
     lastSpokenProblemIdRef.current = null;
     setSelectedWrongChoices([]);
+    setIsFloorLocked(false);
+    setIsWrongCooldown(false);
     setMeteorProgress(0);
     setIsShootingBeam(false);
     setIsExploding(false);
@@ -2456,10 +2492,14 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
                           ? '단위 변환 힌트 보기'
                           : '수 모형 힌트 보기 (10개 묶음과 낱개)'
                       }
-                      className="relative pointer-events-auto flex-none p-1.5 sm:p-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/40 border border-cyan-400/60 text-cyan-300 cursor-pointer active:scale-90 transition-transform flex items-center gap-1 shadow-sm"
+                      className={`relative pointer-events-auto flex-none p-1.5 sm:p-2 rounded-lg border text-cyan-300 cursor-pointer active:scale-90 transition-transform flex items-center gap-1 shadow-sm ${
+                        needsHintNudge
+                          ? 'bg-cyan-400/40 hover:bg-cyan-400/60 border-cyan-200 animate-pulse shadow-[0_0_14px_rgba(103,232,249,0.85)]'
+                          : 'bg-cyan-500/20 hover:bg-cyan-500/40 border-cyan-400/60'
+                      }`}
                     >
                       <Search size={16} className="text-cyan-300" />
-                      <span className="hidden sm:inline text-xs font-black">
+                      <span className={`${needsHintNudge ? 'inline' : 'hidden sm:inline'} text-xs font-black`}>
                         {currentProblem.clockQuestion
                           ? '시계 힌트'
                           : currentProblem.multiplicationQuestion
@@ -2478,11 +2518,26 @@ export const MathDefenseStage: React.FC<MathDefenseStageProps> = ({
 
         {/* 하단: 4지선다 숫자 보기 카드 */}
         <div className="flex-none p-2 sm:p-3 bg-slate-950/95 border-t border-amber-500/40 z-30">
+          {(isWrongCooldown || isFloorLocked) && phase === 'PLAYING' && (
+            <div className="max-w-2xl mx-auto mb-1.5 text-center">
+              <span
+                className={`inline-block px-3 py-0.5 rounded-full text-[11px] sm:text-xs font-black border ${
+                  isWrongCooldown
+                    ? 'bg-rose-950/90 border-rose-400/70 text-rose-200 animate-pulse'
+                    : 'bg-amber-950/90 border-amber-400/70 text-amber-200'
+                }`}
+              >
+                {isWrongCooldown
+                  ? '⏳ 찍기 금지! 천천히 다시 계산해 보자!'
+                  : '🔥 바닥에 닿았어요! 끝까지 계산해서 정답을 맞혀보세요!'}
+              </span>
+            </div>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 max-w-2xl mx-auto">
             {currentOptions.map((choice, idx) => {
               const isWrong = selectedWrongChoices.includes(choice);
               const isEliminated = lives === 1 && eliminatedChoices.includes(choice);
-              const isDisabled = !isStarted || isWrong || isEliminated || phase !== 'PLAYING' || isShootingBeam || godzillaPhase !== 'idle';
+              const isDisabled = !isStarted || isWrong || isEliminated || isWrongCooldown || phase !== 'PLAYING' || isShootingBeam || godzillaPhase !== 'idle';
 
               return (
                 <button

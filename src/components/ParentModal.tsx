@@ -98,6 +98,8 @@ export const ParentModal: React.FC<ParentModalProps> = ({
 
   // 학습 애널리틱스 및 주간 쿠폰 상한선 상태
   const [analytics, setAnalytics] = useState<LearningAnalyticsData>(() => loadLearningAnalytics());
+  // 모달을 열 때마다 이번 주 쿠폰 적립량을 새로 계산 (isOpen은 의도적인 갱신 트리거)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const thisWeekCouponMinutes = useMemo(() => getThisWeekEarnedCouponMinutes(), [isOpen]);
 
   // 최근 7일 시계열 학습 통계 계산

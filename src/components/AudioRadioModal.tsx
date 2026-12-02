@@ -294,10 +294,17 @@ export const AudioRadioModal: React.FC<AudioRadioModalProps> = ({
         ? words
         : [];
     if (playlistOrder === 'shuffle' && base.length > 1) {
-      void shuffleSeed;
+      // 렌더링 순수성 유지: shuffleSeed 기반 결정적(seeded) 셔플
+      let state = (shuffleSeed + 1) * 2654435761;
+      const seededRandom = () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
       const copy = [...base];
       for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(seededRandom() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       return copy;
